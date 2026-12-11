@@ -1,0 +1,63 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "host",
+      "displayName": "Host",
+      "description": "Собрать и запустить на этом компьютере.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "environment": {
+        "EVEREST_WORKSPACE": "$env{HOME}/Everest",
+        "CPM_SOURCE_CACHE": "$env{HOME}/Everest/cpm-source-cache"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/build/dist",
+        "CMAKE_PREFIX_PATH": "$env{HOME}/Everest",
+        "CPM_SOURCE_CACHE": "$env{HOME}/Everest/cpm-source-cache",
+        "BUILD_TESTING": "OFF",
+        "EVEREST_ENABLE_PY_SUPPORT": "OFF",
+        "EVEREST_BUILD_DOCS": "OFF"
+      },
+      "vendor": {
+        "jetbrains.com/clion": {
+          "toolchain": "Everest toolchain"
+        }
+      }
+    },
+    {
+      "name": "aarch64",
+      "displayName": "ARM64",
+      "description": "Кнопка Run собирает кросс-бинарник ARM64 и копирует его на плату.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-aarch64",
+      "toolchainFile": "${sourceDir}/cmake/toolchain-aarch64.cmake",
+      "environment": {
+        "EVEREST_WORKSPACE": "$env{HOME}/Everest",
+        "CPM_SOURCE_CACHE": "$env{HOME}/Everest/cpm-source-cache",
+        "SYSROOT": "$env{HOME}/Everest/sysroots/aarch64"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_PREFIX_PATH": "$env{HOME}/Everest",
+        "CPM_SOURCE_CACHE": "$env{HOME}/Everest/cpm-source-cache",
+        "BUILD_TESTING": "OFF",
+        "EVEREST_ENABLE_PY_SUPPORT": "OFF",
+        "EVEREST_BUILD_DOCS": "OFF"
+      },
+      "vendor": {
+        "jetbrains.com/clion": {
+          "toolchain": "Everest toolchain"
+        }
+      }
+    }
+  ]
+}
