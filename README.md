@@ -1,11 +1,45 @@
 # everest-project-template
 
-Шаблон приложения на EVerest 2026.10.1. Разработка на x86_64 Linux, запуск на плате ARM64 Linux.
+Шаблон приложения на [EVerest 2026.10.1](https://everest.github.io/release_2026_10_1/index.html).
 
-Своих модулей и станций в шаблоне нет. Модуль — каталог `modules/<Имя>/` и строка `ev_add_module` в `modules/CMakeLists.txt`. Станция — `config/config-<имя>.yaml`.
+Код пишется на x86_64 Linux. Готовые программы запускаются на плате ARM64 Linux. Своих модулей и станций в шаблоне нет: их добавляет проект.
 
-Плата задаётся в `board.env`. Образец — `board.env.example`: пользователь и адрес пустые, файл в git не входит.
+| | |
+|---|---|
+| Ядро | `git_tag` ключа `everest-core` в [`dependencies.yaml`](dependencies.yaml) |
+| Инструкция | [`docs/guides/build_and_cross.md`](docs/guides/build_and_cross.md) |
+| Правила | [`AGENTS.md`](AGENTS.md) |
+
+## Куда класть своё
+
+| Путь | Что это |
+|---|---|
+| `modules/<Имя>/` | Модуль. В [`modules/CMakeLists.txt`](modules/CMakeLists.txt) нужна строка `ev_add_module(<Имя>)` |
+| `interfaces/` | Свои интерфейсы. Сейчас каталог пуст |
+| `config/config-<имя>.yaml` | Станция. `<имя>` становится именем процесса |
+| `board.env` | Пользователь и адрес платы. В git не входит, образец — [`board.env.example`](board.env.example) |
 
 Скрипты станцию не запускают. Они собирают проект и копируют на плату все `config/config-*.yaml`.
 
-Сборка и выкладка: [docs/guides/build_and_cross.md](docs/guides/build_and_cross.md).
+## Сборка
+
+Команды из корня репозитория. Подготовка машины и sysroot — в [инструкции](docs/guides/build_and_cross.md).
+
+```bash
+./scripts/build-everest.sh --host
+./scripts/build-project.sh --host
+```
+
+Кросс и выкладка:
+
+```bash
+./scripts/build-everest.sh --target
+./scripts/build-project.sh --target
+./scripts/deploy-project.sh
+```
+
+Локальный запуск, когда станция уже есть. Нужен MQTT на `localhost:1883`.
+
+```bash
+./build/run-scripts/run-<имя>.sh
+```
