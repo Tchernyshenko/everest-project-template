@@ -1,0 +1,5 @@
+# Релиз этого приложения. Скрипты открывают $EVEREST_WORKSPACE/EVerest-<git_tag>.
+# Ключ everest-core — имя CMake-проекта.
+everest-core:
+  git: https://github.com/EVerest/EVerest
+  git_tag: 2026.10.1
