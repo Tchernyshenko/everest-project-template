@@ -1,0 +1,12 @@
+# Деревья сборки: host и кросс ARM64
+/build/
+/build-aarch64/
+
+# CLion
+/.idea/
+
+# Локальные пресеты CMake
+/CMakeUserPresets.json
+
+# Адрес платы и пароль. Шаблон — board.env.example
+/board.env
