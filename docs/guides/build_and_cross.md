@@ -219,6 +219,8 @@ Target:
 
 В `CMakePresets.json` два профиля на toolchain с именем **Everest toolchain**. `host` собирает в `build/`. `aarch64` собирает в `build-aarch64/` и берёт sysroot `~/Everest/sysroots/aarch64`.
 
+Файл окружения этого тулчейна — [`scripts/.lib/everest_toolchain.env.sh`](../../scripts/.lib/everest_toolchain.env.sh). В CLion: Settings → Build, Execution, Deployment → Toolchains → Everest toolchain → Environment, путь к этому файлу в каталоге проекта. Скрипт ставит в `PATH` venv ядра этого релиза, `~/Everest/EVerest-<git_tag>/build/venv`: оттуда берутся `edm` и `ev-cli`.
+
 Кнопка Run вызывает `scripts/.lib/clion_run.sh`. Скрипт читает выбранный профиль из `.idea/workspace.xml`. Профиль `host` ставит сборку в `build/dist`. Профиль `aarch64` копирует на target модули и все `config/config-*.yaml`. Станцию кнопка не запускает.
 
 ## 10. Каждый день
@@ -239,6 +241,7 @@ Target:
 | Ошибка в `unique_ptr.h` | Поставьте g++ той же мажорной версии, что `libstdc++` на target. Заголовок не правят |
 | SSH на target не пускает | `BOARD_USER` и `BOARD_HOST` в `board.env`, затем `ssh <пользователь>@<адрес>` |
 | `edm не найден` | Сначала `./scripts/build-everest.sh --host` |
+| `edm` старее, чем требует ядро | Файл окружения тулчейна — `scripts/.lib/everest_toolchain.env.sh` этого проекта. Сбросьте кэш CMake и сконфигурируйте снова |
 | `нет .../share/everest` | Сначала `./scripts/build-project.sh --host` |
 | `нет config/config-*.yaml` | Добавьте станцию. Без неё выкладка не идёт |
 | `libdate-tz.so: No such file` | Повторите `./scripts/deploy-project.sh` |
