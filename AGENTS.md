@@ -31,6 +31,7 @@
 | `./build/run-scripts/run-<имя>.sh` | Локальный запуск, нужен MQTT на `localhost:1883` |
 | `./scripts/deploy-project.sh` | Копирует на плату модули и все `config/config-*.yaml`. Станцию не запускает |
 | `scripts/.lib/clion_run.sh` | Кнопка Run в CLion. `host` ставит сборку в `build/dist`, `aarch64` вызывает выкладку. Станцию не запускает |
+| `scripts/.lib/everest_toolchain.env.sh` | Окружение тулчейна CLion «Everest toolchain». Подключает venv ядра этого релиза |
 
 Флаги `build-project.sh`: `-g` только `ev-cli`, `-b` только CMake без `ev-cli`, `-c` очистка, `-j N` потоки.
 
