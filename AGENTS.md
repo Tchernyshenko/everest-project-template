@@ -11,8 +11,11 @@
 | `modules/` | Модули проекта. Сейчас только `CMakeLists.txt`, модулей нет | да |
 | `interfaces/` | Свои интерфейсы. Сейчас пусто | да |
 | `config/config-<имя>.yaml` | Конфигурации станций. Сейчас файлов нет | да |
-| `scripts/` | Сборка и выкладка | по задаче |
-| `scripts/.lib/` | Внутренние хелперы, руками не вызывать | по задаче |
+| `scripts/paths.sh` | Все пути и настройки. Подключают три команды ниже, сам файл не запускают | вместе с `board.env.example` |
+| `scripts/build-core.sh` | Сборка ядра EVerest | по задаче |
+| `scripts/build-project.sh` | Сборка этого репозитория | по задаче |
+| `scripts/deploy-project.sh` | Копирование на плату по SSH | по задаче |
+| `scripts/.lib/` | Подручные скрипты. Пользователь их не запускает и не правит | по задаче |
 | `cmake/toolchain-aarch64.cmake` | Кросс-сборка | по задаче |
 | `board.env.example` | Все настройки, доступные пользователю | вместе с `paths.sh` |
 | `board.env` | Личные настройки и пароль, не в git | **нет** |
@@ -24,14 +27,13 @@
 
 | Команда | Что делает |
 |---|---|
-| `./scripts/build-everest.sh --host` | Ядро для host |
-| `./scripts/build-everest.sh --target` | Ядро для target. При первом запуске снимает sysroot с платы |
+| `./scripts/build-core.sh --host` | Ядро для host |
+| `./scripts/build-core.sh --target` | Ядро для target. При первом запуске снимает sysroot с платы |
 | `./scripts/build-project.sh --host` | Проект в `build/`. Станцию не запускает |
 | `./scripts/build-project.sh --target` | Проект в `build-aarch64/` |
 | `./build/run-scripts/run-<имя>.sh` | Локальный запуск, нужен MQTT на `localhost:1883` |
 | `./scripts/deploy-project.sh` | Копирует на плату модули и все `config/config-*.yaml`. Станцию не запускает |
-| `scripts/.lib/clion_run.sh` | Кнопка Run в CLion. `host` ставит сборку в `build/dist`, `aarch64` вызывает выкладку. Станцию не запускает |
-| `scripts/.lib/everest_toolchain.env.sh` | Окружение тулчейна CLion «Everest toolchain». Подключает venv ядра этого релиза |
+| `scripts/.lib/toolchain-env.sh` | Окружение тулчейна CLion «Everest toolchain». Подключает venv ядра этого релиза |
 
 Флаги `build-project.sh`: `-g` только `ev-cli`, `-b` только CMake без `ev-cli`, `-c` очистка, `-j N` потоки.
 
@@ -48,8 +50,9 @@
 ## Скрипты
 
 - Bash, `set -euo pipefail` в запускаемых скриптах.
-- Пути и настройки берутся только из `scripts/.lib/paths.sh`. Не зашивать пользователя, IP и домашние каталоги.
-- Новая настройка добавляется в `paths.sh` (список `_path_vars`) и в `board.env.example`.
+- Пути и настройки берутся только из `scripts/paths.sh`. Не зашивать пользователя, IP и домашние каталоги.
+- Новая настройка добавляется в `scripts/paths.sh` и в `board.env.example`. `paths.sh` только задаёт и экспортирует переменные.
+- В `scripts/` у пользователя четыре файла: `paths.sh`, `build-core.sh`, `build-project.sh`, `deploy-project.sh`. Остальное лежит в `scripts/.lib/` и руками не запускается.
 - В `board.env` только простые значения без `${...}`: IDE не разбирает сложные подстановки.
 
 ## Порядок работы

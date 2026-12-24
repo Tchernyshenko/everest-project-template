@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
-# Выкладка на плату. Только с ноутбука. Станцию не запускает.
-# Кладёт manager, модули и все config/config-*.yaml.
+# Копирует собранную станцию на плату по SSH.
+# Ядро и проект заново не конфигурирует. Станцию не запускает.
+# Перед копированием дособирает свои модули в уже готовой кросс-сборке.
 #
 #   ./scripts/deploy-project.sh
 
@@ -9,13 +10,13 @@ set -euo pipefail
 
 _script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
-source "$_script_dir/.lib/paths.sh"
+source "$_script_dir/paths.sh"
 if [[ -z "${BOARD_SSH:-}" || -z "${BOARD_PREFIX:-}" ]]; then
     echo "Ошибка: задайте BOARD_USER и BOARD_HOST в board.env (образец: board.env.example)" >&2
     exit 1
 fi
 # shellcheck disable=SC1091
-source "$_script_dir/.lib/board_remote.sh"
+source "$_script_dir/.lib/board-ssh.sh"
 
 usage() {
     cat <<EOF
@@ -24,7 +25,7 @@ usage() {
 
   $0
 
-Нужны: ./scripts/build-everest.sh --target, ./scripts/build-project.sh --host
+Нужны: ./scripts/build-core.sh --target, ./scripts/build-project.sh --host
        (схемы) и ./scripts/build-project.sh --target (модули).
 EOF
 }
@@ -42,7 +43,10 @@ if [[ ${#config_files[@]} -eq 0 ]]; then
     echo "Ошибка: нет config/config-*.yaml" >&2
     exit 1
 fi
-require_everest_sources || exit 1
+if [[ ! -d "$EVEREST_CORE_SRC" ]]; then
+    echo "Ошибка: нет исходников $EVEREST_CORE_SRC" >&2
+    exit 1
+fi
 
 BUILD_DIR="$TARGET_BUILD_DIR"
 EVEREST_SRC="$EVEREST_CORE_SRC"
@@ -77,7 +81,7 @@ stage_sos() {
     [[ "$nullglob" -eq 1 ]] || shopt -u nullglob
     if [[ "$found" -eq 0 ]]; then
         echo "Ошибка: нет $dir/$pattern" >&2
-        echo "Сначала: ./scripts/build-everest.sh --target" >&2
+        echo "Сначала: ./scripts/build-core.sh --target" >&2
         exit 1
     fi
 }
@@ -86,7 +90,7 @@ install_manager() {
     local manager_bin="$EVEREST_BUILD/lib/everest/framework/src/manager"
     if [[ ! -f "$manager_bin" ]]; then
         echo "Ошибка: нет $manager_bin" >&2
-        echo "Сначала: ./scripts/build-everest.sh --target" >&2
+        echo "Сначала: ./scripts/build-core.sh --target" >&2
         exit 1
     fi
 
@@ -100,12 +104,11 @@ install_manager() {
     MANAGER_STAGE="$(mktemp -d)"
     mkdir -p "$MANAGER_STAGE/bin" "$MANAGER_STAGE/lib"
     cp -a "$manager_bin" "$MANAGER_STAGE/bin/manager.bin"
-    # Эти библиотеки собраны вместе с ядром. На плате их нет: boost и OpenSSL берутся из системы.
+    # Общие .so, которых нет в системе платы. boost и OpenSSL берутся оттуда.
+    # date-tz и everest_io собираются как .a и уже вшиты в бинарники.
     stage_sos "$EVEREST_BUILD/lib/everest/framework/lib" 'libframework.so*'
     stage_sos "$EVEREST_BUILD/_deps/libfmt-build" 'libfmt.so*'
-    stage_sos "$EVEREST_BUILD/_deps/date-build" 'libdate-tz.so*'
     stage_sos "$EVEREST_BUILD/lib/everest/everest_api_types" 'libeverest_api_types.so*'
-    stage_sos "$EVEREST_BUILD/lib/everest/io/src" 'libeverest_io.so*'
     cat > "$MANAGER_STAGE/bin/manager" << 'EOF'
 #!/bin/sh
 prefix=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)

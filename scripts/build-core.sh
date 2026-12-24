@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 
-# Сборка ядра EVerest ($EVEREST_CORE_SRC).
+# Собирает ядро EVerest из каталога EVEREST_CORE_SRC.
+# Этот репозиторий не собирает. На плату копирует только sysroot, и только при --target.
 #
-#   ./scripts/build-everest.sh --host
-#   ./scripts/build-everest.sh --target              # при необходимости снимет sysroot
-#   ./scripts/build-everest.sh --target --refresh-sysroot
+#   ./scripts/build-core.sh --host
+#   ./scripts/build-core.sh --target
+#   ./scripts/build-core.sh --target --refresh-sysroot
 #
 # Дальше: ./scripts/build-project.sh
 # На плату: ./scripts/deploy-project.sh
@@ -19,9 +20,9 @@ NC='\033[0m'
 
 _script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
-source "$_script_dir/.lib/paths.sh"
+source "$_script_dir/paths.sh"
 # shellcheck disable=SC1091
-source "$_script_dir/.lib/build.sh"
+source "$_script_dir/.lib/build-common.sh"
 
 TARGET="host"
 CLEAN_BUILD=false
@@ -76,7 +77,6 @@ fi
 
 echo -e "${BLUE}Пути:${NC}"
 echo "  EVEREST_WORKSPACE = $EVEREST_WORKSPACE"
-echo "  EVEREST_VERSION   = $EVEREST_VERSION"
 echo "  EVEREST_CORE_SRC  = $EVEREST_CORE_SRC"
 echo "  SYSROOT           = $SYSROOT"
 echo "  BUILD_DIR         = $BUILD_DIR"
@@ -94,7 +94,7 @@ build_cmake_flags "$EVEREST_CORE_SRC" "$BUILD_DIR" "$INSTALL_DIR"
 
 if [[ "$TARGET" == "aarch64" ]]; then
     # shellcheck disable=SC1091
-    source "$_script_dir/.lib/board_remote.sh"
+    source "$_script_dir/.lib/board-ssh.sh"
     force=0
     [[ "$REFRESH_SYSROOT" == true ]] && force=1
     echo -e "${YELLOW}Sysroot для кросс-сборки…${NC}"

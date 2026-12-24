@@ -1,10 +1,10 @@
-# Окружение тулчейна CLion «Everest toolchain».
-# CLion делает source этого файла перед cmake и сборкой.
-# Не запускайте как обычный скрипт с set -e: его подключают через source.
+# Внутреннее окружение тулчейна CLion «Everest toolchain».
+# Пользователь файл не правит: CLion подключает его через source перед cmake.
+# Не запускайте как обычный скрипт с set -e.
 
 _script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
-source "$_script_dir/paths.sh"
+source "$_script_dir/../paths.sh"
 
 export EVEREST_WORKSPACE
 export CPM_SOURCE_CACHE
@@ -31,7 +31,7 @@ if [[ -n "$_venv" ]]; then
     export PATH="$_venv/bin:${PATH:-/usr/bin:/bin}"
     unset PYTHONHOME
 else
-    echo "everest_toolchain.env.sh: venv с edm и ev-cli не найден. Сначала: ./scripts/build-everest.sh --host" >&2
+    echo "toolchain-env.sh: venv с edm и ev-cli не найден. Сначала: ./scripts/build-core.sh --host" >&2
 fi
 
 unset _script_dir _candidate _venv

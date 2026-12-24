@@ -1,5 +1,5 @@
-# Общие куски ./scripts/build-everest.sh и ./scripts/build-project.sh.
-# Подключать после paths.sh. Сам по себе ничего не собирает.
+# Внутренний хелпер build-core.sh и build-project.sh.
+# Пользователь его не запускает и не правит. Подключать после scripts/paths.sh.
 
 # shellcheck shell=bash
 
@@ -84,6 +84,27 @@ build_aarch64_gcc_major() {
         return 1
     fi
     printf '%s\n' "$ver"
+}
+
+# Нет каталога исходников — список уже установленных EVerest-* и как выбрать другой.
+require_everest_sources() {
+    if [[ -d "$EVEREST_CORE_SRC" ]]; then
+        return 0
+    fi
+    echo "Ошибка: нет исходников $EVEREST_CORE_SRC" >&2
+    echo "Каталог по умолчанию — $EVEREST_WORKSPACE/EVerest-<git_tag>." >&2
+    echo "git_tag задаёт ключ everest-core в dependencies.yaml." >&2
+    echo "Другой каталог — EVEREST_CORE_SRC в board.env или в окружении." >&2
+    local d found=0
+    while IFS= read -r d; do
+        [[ -n "$d" ]] || continue
+        echo "  установлен: $d" >&2
+        found=1
+    done < <(find "$EVEREST_WORKSPACE" -mindepth 1 -maxdepth 1 -type d -name 'EVerest-*' 2>/dev/null | sort || true)
+    if [[ "$found" -eq 0 ]]; then
+        echo "В $EVEREST_WORKSPACE нет каталогов EVerest-*." >&2
+    fi
+    return 1
 }
 
 # Заполняет CMAKE_FLAGS общими ключами обеих сборок.

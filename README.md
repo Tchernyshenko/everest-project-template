@@ -25,15 +25,17 @@
 
 Команды из корня репозитория. Подготовка машины и sysroot — в [инструкции](docs/guides/build_and_cross.md).
 
+Пути и значения по умолчанию лежат в `scripts/paths.sh`. Этот файл не запускают. Свои значения пишут в `board.env`.
+
 ```bash
-./scripts/build-everest.sh --host
+./scripts/build-core.sh --host
 ./scripts/build-project.sh --host
 ```
 
 Кросс и выкладка:
 
 ```bash
-./scripts/build-everest.sh --target
+./scripts/build-core.sh --target
 ./scripts/build-project.sh --target
 ./scripts/deploy-project.sh
 ```

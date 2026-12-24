@@ -75,10 +75,12 @@ ssh <пользователь>@<адрес>
 
 ## 4. Сборка EVerest
 
+В `scripts/` четыре файла. `paths.sh` хранит пути и подключается остальными, сам он не запускается. `build-core.sh` собирает ядро. `build-project.sh` собирает этот репозиторий. `deploy-project.sh` копирует результат на плату по SSH. Файлы в `scripts/.lib/` — подручные, их не запускают и не правят.
+
 ### 4.1. `--host`
 
 ```bash
-./scripts/build-everest.sh --host
+./scripts/build-core.sh --host
 ```
 
 Установка попадает в `~/Everest/EVerest-<git_tag>/build/dist`. Там же появляется venv с `edm` и `ev-cli`.
@@ -94,7 +96,7 @@ ssh <пользователь>@<адрес>
 Нужны `board.env` и рабочий SSH. Первый запуск забирает с target библиотеки и заголовки в `~/Everest/sysroots/aarch64`. Следующий запуск этот каталог использует снова.
 
 ```bash
-./scripts/build-everest.sh --target
+./scripts/build-core.sh --target
 ```
 
 Проверка. В выводе есть `ARM aarch64`:
@@ -166,7 +168,7 @@ file ./build-aarch64/modules/<Имя>/<Имя>
 ./scripts/deploy-project.sh
 ```
 
-Скрипт копирует `manager` и собранные с ядром `libframework`, `libfmt`, `libdate-tz`, `libeverest_api_types`, `libeverest_io` (имена без зашитой версии), схемы, `default_logging.cfg`, все `config/config-*.yaml` и `run-station.sh`. Станцию он не запускает.
+Скрипт копирует `manager` и общие `.so` ядра: `libframework`, `libfmt`, `libeverest_api_types`. `libdate-tz` и `libeverest_io` статические и уже внутри бинарников, на плату отдельно не едут. Дальше — схемы, `default_logging.cfg`, все `config/config-*.yaml` и `run-station.sh`. Станцию он не запускает.
 
 В начале выкладки на target проверяются архитектура и версия. В выводе есть `ARM aarch64` и `everest-framework`.
 
@@ -183,9 +185,9 @@ Host:
 ```text
 ~/Everest/
 ├── EVerest-<git_tag>/
-│   ├── build/                 # ./scripts/build-everest.sh --host
+│   ├── build/                 # ./scripts/build-core.sh --host
 │   │   └── dist/              # manager и библиотеки host
-│   └── build-aarch64/         # ./scripts/build-everest.sh --target
+│   └── build-aarch64/         # ./scripts/build-core.sh --target
 ├── everest-cmake/             # тег v0.9.0
 ├── cpm-source-cache/
 └── sysroots/aarch64/
@@ -209,7 +211,7 @@ Target:
 ```text
 /home/<пользователь>/Everest/EVerest-<git_tag>/
 ├── bin/manager                # обёртка, рядом manager.bin
-├── lib/                       # libframework, libeverest_api_types, libeverest_io, libfmt, libdate-tz
+├── lib/                       # libframework, libeverest_api_types, libfmt
 ├── share/everest/
 ├── libexec/everest/modules/
 └── custom-modules/            # config-*.yaml и run-station.sh
@@ -219,9 +221,7 @@ Target:
 
 В `CMakePresets.json` два профиля на toolchain с именем **Everest toolchain**. `host` собирает в `build/`. `aarch64` собирает в `build-aarch64/` и берёт sysroot `~/Everest/sysroots/aarch64`.
 
-Файл окружения этого тулчейна — [`scripts/.lib/everest_toolchain.env.sh`](../../scripts/.lib/everest_toolchain.env.sh). В CLion: Settings → Build, Execution, Deployment → Toolchains → Everest toolchain → Environment, путь к этому файлу в каталоге проекта. Скрипт ставит в `PATH` venv ядра этого релиза, `~/Everest/EVerest-<git_tag>/build/venv`: оттуда берутся `edm` и `ev-cli`.
-
-Кнопка Run вызывает `scripts/.lib/clion_run.sh`. Скрипт читает выбранный профиль из `.idea/workspace.xml`. Профиль `host` ставит сборку в `build/dist`. Профиль `aarch64` копирует на target модули и все `config/config-*.yaml`. Станцию кнопка не запускает.
+Файл окружения этого тулчейна — [`scripts/.lib/toolchain-env.sh`](../../scripts/.lib/toolchain-env.sh). В CLion: Settings → Build, Execution, Deployment → Toolchains → Everest toolchain → Environment, путь к этому файлу в каталоге проекта. Скрипт ставит в `PATH` venv ядра этого релиза, `~/Everest/EVerest-<git_tag>/build/venv`: оттуда берутся `edm` и `ev-cli`.
 
 ## 10. Каждый день
 
@@ -229,21 +229,20 @@ Target:
 |---|---|
 | Проверить правку на host | `./scripts/build-project.sh --host`, затем `./build/run-scripts/run-<имя>.sh` |
 | Выложить правку на target | `./scripts/build-project.sh --target`, затем `./scripts/deploy-project.sh` |
-| На target обновились пакеты | `./scripts/build-everest.sh --target --refresh-sysroot`, затем проект `--target` и deploy |
-| Собрать EVerest заново | `./scripts/build-everest.sh --host -c` или `--target -c` |
+| На target обновились пакеты | `./scripts/build-core.sh --target --refresh-sysroot`, затем проект `--target` и deploy |
+| Собрать EVerest заново | `./scripts/build-core.sh --host -c` или `--target -c` |
 
 ## 11. Если не запустилось
 
 | Что видно | Что сделать |
 |---|---|
 | `нет aarch64-linux-gnu-g++-<N>` | `sudo apt install g++-<N>-aarch64-linux-gnu`. `<N>` — каталог `usr/include/c++/<N>` в sysroot |
-| `нет готового sysroot` или ошибки include при `--target` | Проверьте SSH и `./scripts/build-everest.sh --target`. После смены пакетов на target: `--target --refresh-sysroot` |
+| `нет готового sysroot` или ошибки include при `--target` | Проверьте SSH и `./scripts/build-core.sh --target`. После смены пакетов на target: `--target --refresh-sysroot` |
 | Ошибка в `unique_ptr.h` | Поставьте g++ той же мажорной версии, что `libstdc++` на target. Заголовок не правят |
 | SSH на target не пускает | `BOARD_USER` и `BOARD_HOST` в `board.env`, затем `ssh <пользователь>@<адрес>` |
-| `edm не найден` | Сначала `./scripts/build-everest.sh --host` |
-| `edm` старее, чем требует ядро | Файл окружения тулчейна — `scripts/.lib/everest_toolchain.env.sh` этого проекта. Сбросьте кэш CMake и сконфигурируйте снова |
+| `edm не найден` | Сначала `./scripts/build-core.sh --host` |
+| `edm` старее, чем требует ядро | Файл окружения тулчейна — `scripts/.lib/toolchain-env.sh` этого проекта. Сбросьте кэш CMake и сконфигурируйте снова |
 | `нет .../share/everest` | Сначала `./scripts/build-project.sh --host` |
 | `нет config/config-*.yaml` | Добавьте станцию. Без неё выкладка не идёт |
-| `libdate-tz.so: No such file` | Повторите `./scripts/deploy-project.sh` |
-| `manager` на target другой архитектуры | `./scripts/build-everest.sh --target`, затем deploy |
+| `manager` на target другой архитектуры | `./scripts/build-core.sh --target`, затем deploy |
 | На host модули не поднимаются | Запустите брокер на `localhost:1883` и снова `./build/run-scripts/run-<имя>.sh` |

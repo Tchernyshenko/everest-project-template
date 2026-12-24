@@ -6,7 +6,7 @@
 # Не передавайте -DCMAKE_C_FLAGS / -DCMAKE_CXX_FLAGS: они заменят флаги отсюда.
 # Свои флаги задавайте через CFLAGS / CXXFLAGS или target_compile_options.
 #
-# Настройки (-D или переменная окружения, значения по умолчанию как в scripts/.lib/paths.sh):
+# Настройки (-D или переменная окружения, значения по умолчанию как в scripts/paths.sh):
 #   EVEREST_WORKSPACE    $HOME/Everest
 #   SYSROOT              $EVEREST_WORKSPACE/sysroots/aarch64
 #   AARCH64_GCC_VERSION  по sysroot
@@ -40,7 +40,7 @@ endif()
 if(NOT EXISTS "${SYSROOT}/.complete")
     message(FATAL_ERROR
             "Нет готового sysroot платы: ${SYSROOT}\n"
-            "С ноутбука: ./scripts/build-everest.sh --target")
+            "С ноутбука: ./scripts/build-core.sh --target")
 endif()
 
 if(NOT AARCH64_GCC_VERSION)

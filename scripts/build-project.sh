@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 
-# Сборка станции (этот репозиторий).
+# Собирает этот репозиторий: модули и интерфейсы станции.
+# Ядро EVerest не пересобирает. Станцию не запускает.
 #
 #   ./scripts/build-project.sh --host
 #   ./scripts/build-project.sh --target
 #
-# Перед --target: один раз ./scripts/build-everest.sh --target (там же sysroot).
+# Перед --target один раз нужен ./scripts/build-core.sh --target: там же снимается sysroot.
 # На плату: ./scripts/deploy-project.sh
 
 set -euo pipefail
@@ -18,9 +19,9 @@ NC='\033[0m'
 
 _script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091
-source "$_script_dir/.lib/paths.sh"
+source "$_script_dir/paths.sh"
 # shellcheck disable=SC1091
-source "$_script_dir/.lib/build.sh"
+source "$_script_dir/.lib/build-common.sh"
 
 TARGET="host"
 CLEAN_BUILD=false
@@ -72,7 +73,6 @@ fi
 
 echo -e "${BLUE}Пути:${NC}"
 echo "  PROJECT_ROOT     = $PROJECT_ROOT"
-echo "  EVEREST_VERSION  = $EVEREST_VERSION"
 echo "  EVEREST_CORE_SRC = $EVEREST_CORE_SRC"
 echo "  BUILD_DIR        = $BUILD_DIR"
 echo "  SYSROOT          = $SYSROOT"
@@ -114,7 +114,7 @@ fi
 if [[ "$RUN_GENERATOR" == true ]]; then
     if [[ ! -d "$SCHEMAS_DIR" ]]; then
         echo -e "${RED}Ошибка: схемы ev-cli не найдены: $SCHEMAS_DIR${NC}"
-        echo "Сначала: ./scripts/build-everest.sh --host"
+        echo "Сначала: ./scripts/build-core.sh --host"
         exit 1
     fi
     if ! command -v ev-cli >/dev/null 2>&1; then
@@ -183,8 +183,8 @@ build_cmake_flags "$PROJECT_ROOT" "$BUILD_DIR" "$INSTALL_DIR"
 if [[ "$TARGET" == "aarch64" ]]; then
     if [[ ! -f "$SYSROOT/.complete" ]]; then
         echo -e "${RED}Ошибка: нет готового sysroot: $SYSROOT${NC}"
-        echo "Один раз: ./scripts/build-everest.sh --target"
-        echo "или обновить: ./scripts/build-everest.sh --target --refresh-sysroot"
+        echo "Один раз: ./scripts/build-core.sh --target"
+        echo "или обновить: ./scripts/build-core.sh --target --refresh-sysroot"
         exit 1
     fi
     if [[ -z "$INSTALL_DIR" ]]; then
