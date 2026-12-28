@@ -86,6 +86,21 @@ stage_sos() {
     fi
 }
 
+# Копирует lib*.so*, если сборка их создала. Нет файлов — не ошибка:
+# в части релизов библиотека статическая и уже внутри бинарников.
+stage_sos_if_present() {
+    local dir="$1"
+    local pattern="$2"
+    local path nullglob=0
+    [[ -d "$dir" ]] || return 0
+    shopt -q nullglob && nullglob=1
+    shopt -s nullglob
+    for path in "$dir"/$pattern; do
+        cp -a "$path" "$MANAGER_STAGE/lib/"
+    done
+    [[ "$nullglob" -eq 1 ]] || shopt -u nullglob
+}
+
 install_manager() {
     local manager_bin="$EVEREST_BUILD/lib/everest/framework/src/manager"
     if [[ ! -f "$manager_bin" ]]; then
@@ -105,10 +120,12 @@ install_manager() {
     mkdir -p "$MANAGER_STAGE/bin" "$MANAGER_STAGE/lib"
     cp -a "$manager_bin" "$MANAGER_STAGE/bin/manager.bin"
     # Общие .so, которых нет в системе платы. boost и OpenSSL берутся оттуда.
-    # date-tz и everest_io собираются как .a и уже вшиты в бинарники.
+    # everest_io остаётся .a и уже вшита в бинарники.
+    # date-tz в одних релизах .so, в других .a: .so копируем, .a не ищем.
     stage_sos "$EVEREST_BUILD/lib/everest/framework/lib" 'libframework.so*'
     stage_sos "$EVEREST_BUILD/_deps/libfmt-build" 'libfmt.so*'
     stage_sos "$EVEREST_BUILD/lib/everest/everest_api_types" 'libeverest_api_types.so*'
+    stage_sos_if_present "$EVEREST_BUILD/_deps/date-build" 'libdate-tz.so*'
     cat > "$MANAGER_STAGE/bin/manager" << 'EOF'
 #!/bin/sh
 prefix=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
